@@ -59,6 +59,12 @@ services:
     restart: always
 ```
 
+## AnyRouter Session Sync
+
+`libs/cookies/anyrouter.js` maps the `session` cookie for `anyrouter.top` to the process environment variable `ANYROUTER_SESSION`. The existing CookieCloud sync job updates it automatically.
+
+For `anyrouter-check-in`, configure the same `COOKIE_CLOUD_HOST`, `COOKIE_CLOUD_UUID`, and `COOKIE_CLOUD_PASSWORD`, plus the account's `api_user`. The check-in script fetches and decrypts CookieCloud data directly and injects the session into `ANYROUTER_ACCOUNTS`.
+
 ## Contributing
 
 If you want to contribute a synchronization method for a website, you need to add a JS file in [cookiecloud/cookies](/libs/cookies).

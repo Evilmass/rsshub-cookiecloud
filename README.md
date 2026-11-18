@@ -55,6 +55,12 @@ services:
     restart: always
 ```
 
+## AnyRouter session 同步
+
+`libs/cookies/anyrouter.js` 将 `anyrouter.top` 域名的 `session` cookie 映射为进程环境变量 `ANYROUTER_SESSION`，由现有 CookieCloud 定时任务自动更新。
+
+配合 `anyrouter-check-in` 使用时，在签到仓库配置同一组 `COOKIE_CLOUD_HOST`、`COOKIE_CLOUD_UUID`、`COOKIE_CLOUD_PASSWORD` 和账号的 `api_user`。签到脚本直接从 CookieCloud 拉取并解密 session，注入其 `ANYROUTER_ACCOUNTS` 账号配置。
+
 ## 贡献
 
 当您希望贡献一个网站的同步方法，您需要在 [cookiecloud/cookies](/libs/cookies) 中添加 JS 文件。
