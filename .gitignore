@@ -2,5 +2,6 @@
 /dist
 .env
 decrypted_data.json
-cookiecloud-data
+cookiecloud-data/*
+!cookiecloud-data/.gitkeep
 tests/anyrouter.top/*

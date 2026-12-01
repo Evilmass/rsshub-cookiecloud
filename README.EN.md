@@ -25,11 +25,13 @@ When a cookie expires, log in again in your browser and push encrypted cookies t
 
 This repository includes [Dockerfile](/Dockerfile) and [docker-compose.yaml](/docker-compose.yaml), which launch the official `easychen/cookiecloud:latest` server alongside the standalone `cookiecloud-sync` service by default:
 
-1. Copy the environment template and configure your secrets:
+1. Copy the environment template, configure your secrets, and ensure the `cookiecloud-data` mount directory exists (required on NAS environments such as Synology DSM that do not auto-create bind mount directories):
    ```bash
    cp .env.example .env
+   mkdir -p cookiecloud-data
    ```
    Set at least `COOKIE_CLOUD_UUID`, `COOKIE_CLOUD_PASSWORD`, and a strong random `SYNC_API_TOKEN` (e.g., via `openssl rand -hex 24`).
+   > The repository includes `cookiecloud-data/.gitkeep` out of the box. If you copy `docker-compose.yaml` standalone or hit `Bind mount failed: '.../cookiecloud-data' does not exist`, create `cookiecloud-data` manually and ensure the container has read/write permission to it.
 2. Build and start the stack:
    ```bash
    docker compose up -d --build

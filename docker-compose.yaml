@@ -7,6 +7,7 @@ services:
     ports:
       - "${COOKIE_CLOUD_PORT:-8088}:8088"
     volumes:
+      # 宿主机持久化目录（群晖 NAS 等环境不会自动创建挂载目录，如不存在请先执行 mkdir -p cookiecloud-data）
       - ./cookiecloud-data:/data/api/data
     networks:
       - cookie-net

@@ -25,11 +25,13 @@
 
 仓库内置 [Dockerfile](/Dockerfile) 与 [docker-compose.yaml](/docker-compose.yaml)，默认同时拉起官方 `easychen/cookiecloud:latest` 与独立同步服务 `cookiecloud-sync`：
 
-1. 复制环境变量模板并编辑配置：
+1. 复制环境变量模板并编辑配置（若使用群晖 NAS 等不会自动创建挂载目录的环境，同时确保 `cookiecloud-data` 目录已存在）：
    ```bash
    cp .env.example .env
+   mkdir -p cookiecloud-data
    ```
    至少配置 `COOKIE_CLOUD_UUID`、`COOKIE_CLOUD_PASSWORD` 以及随机强密码 `SYNC_API_TOKEN`（可用 `openssl rand -hex 24` 生成）。
+   > 仓库已内置 `cookiecloud-data/.gitkeep`；若你是单独复制 `docker-compose.yaml` 部署，或遇到 `Bind mount failed: '.../cookiecloud-data' does not exist`，请先手动创建该目录并确保容器对其有读写权限。
 2. 构建并启动服务：
    ```bash
    docker compose up -d --build
