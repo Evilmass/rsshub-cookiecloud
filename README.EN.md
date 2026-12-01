@@ -12,7 +12,42 @@ When a cookie expires, the user logs in again using a browser and then uses [eas
 
 Although this method still requires manual login, it is more convenient than the original approach, which requires modifying environment variables and restarting the service.
 
-## Usage
+## Standalone Deployment (Without RSSHub, HTTP API Mode)
+
+This repository can run completely independently of RSSHub using only Node.js built-in `node:crypto` and `node:http` (zero external dependencies). It periodically fetches and decrypts cookies from CookieCloud, resolves them via `libs/cookies/*.js`, and serves them over an authenticated HTTP API.
+
+### Quick Start
+
+1. Copy the environment template and fill in your credentials:
+   ```bash
+   cp .env.example .env
+   ```
+   Set at least `COOKIE_CLOUD_UUID`, `COOKIE_CLOUD_PASSWORD`, and `SYNC_API_TOKEN`.
+2. Start the stack (deploys the official `easychen/cookiecloud:latest` server and `cookiecloud-sync` by default):
+   ```bash
+   docker compose up -d --build
+   ```
+3. Configure your browser's CookieCloud extension to point to `http://<your-server>:8088` with the matching UUID and password, then trigger an upload.
+
+### HTTP API Endpoints
+
+All endpoints except `/health` require `Authorization: Bearer <SYNC_API_TOKEN>` or `X-API-Token: <SYNC_API_TOKEN>`:
+
+| Method & Path | Description |
+| --- | --- |
+| `GET /health` | Health check (unauthenticated; returns status, `syncedAt`, and `keyCount` only) |
+| `GET /cookies` | Returns all resolved cookie keys as JSON (supports `?refresh=1`) |
+| `GET /cookies/:key` | Returns a single key as JSON, or raw text with `?format=text` (supports `?refresh=1`) |
+| `POST /sync` | Immediately triggers a sync from CookieCloud |
+
+Example:
+
+```bash
+curl -H "Authorization: Bearer $SYNC_API_TOKEN" \
+  "http://127.0.0.1:8089/cookies/ANYROUTER_REFRESH_TOKEN?format=text"
+```
+
+## Usage (Legacy RSSHub In-Process Mode)
 
 1. Deploy [easychen/CookieCloud](https://github.com/easychen/CookieCloud) yourself.
 

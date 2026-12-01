@@ -1,0 +1,46 @@
+services:
+  # 官方 CookieCloud 服务端（默认自建，供浏览器插件同步加密 Cookie）
+  cookiecloud:
+    image: easychen/cookiecloud:latest
+    container_name: cookiecloud
+    restart: unless-stopped
+    ports:
+      - "${COOKIE_CLOUD_PORT:-8088}:8088"
+    volumes:
+      - ./cookiecloud-data:/data/api/data
+    networks:
+      - cookie-net
+
+  # 独立 Cookie 解析与 HTTP API 服务（零依赖，完全独立于 RSSHub）
+  cookiecloud-sync:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: rsshub-cookiecloud:standalone
+    container_name: cookiecloud-sync
+    restart: unless-stopped
+    depends_on:
+      - cookiecloud
+    env_file:
+      - .env
+    environment:
+      COOKIE_CLOUD_HOST: ${COOKIE_CLOUD_HOST:-http://cookiecloud:8088}
+      COOKIE_CLOUD_UUID: ${COOKIE_CLOUD_UUID:?请在 .env 中配置 COOKIE_CLOUD_UUID}
+      COOKIE_CLOUD_PASSWORD: ${COOKIE_CLOUD_PASSWORD:?请在 .env 中配置 COOKIE_CLOUD_PASSWORD}
+      COOKIE_CLOUD_INTERVAL: ${COOKIE_CLOUD_INTERVAL:-1800}
+      COOKIE_CLOUD_DEBUG: ${COOKIE_CLOUD_DEBUG:-false}
+      SYNC_HOST: 0.0.0.0
+      SYNC_PORT: 8089
+      SYNC_API_TOKEN: ${SYNC_API_TOKEN:?请在 .env 中配置 SYNC_API_TOKEN}
+    ports:
+      - "${SYNC_BIND_ADDRESS:-127.0.0.1}:${SYNC_PORT:-8089}:8089"
+    volumes:
+      # 挂载站点规则目录，新增/调整规则后重启容器即可生效，无需重新构建镜像
+      - ./libs/cookies:/app/libs/cookies:ro
+    networks:
+      - cookie-net
+
+networks:
+  cookie-net:
+    name: cookie-net
+    driver: bridge

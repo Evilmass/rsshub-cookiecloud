@@ -1,0 +1,14 @@
+.git
+.gitignore
+.idea
+.env
+.env.example
+cookiecloud-data
+decrypted_data.json
+dist
+tests
+Dockerfile
+docker-compose.yaml
+README.md
+README.EN.md
+requirements.txt

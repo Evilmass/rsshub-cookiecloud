@@ -1,2 +1,6 @@
 /.idea
 /dist
+.env
+decrypted_data.json
+cookiecloud-data
+tests/anyrouter.top/*

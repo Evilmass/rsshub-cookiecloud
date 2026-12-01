@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { CookieCloudDir } from "./dir.js";
 
 // export interface CookieCloudQueryParam {
@@ -19,7 +20,7 @@ const files = fs.readdirSync(__cookiesDir).filter(f => f.endsWith('.js'));
 
 for (const file of files) {
     const filePath = path.resolve(__cookiesDir, file);
-    const obj = (await import(filePath)).default;
+    const obj = (await import(pathToFileURL(filePath).href)).default;
 
     for (const [key, value] of Object.entries(obj)) {
         if (!cookieMap.has(key)) {

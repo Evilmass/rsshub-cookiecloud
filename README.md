@@ -12,7 +12,42 @@
 
 尽管这种方法仍需要用户手动重新登陆，但相比原版仅能通过修改环境变量并重启的麻烦操作，这种方法已经有所进步。
 
-## 食用方法
+## 独立部署（不依赖 RSSHub，HTTP API 模式）
+
+本仓库支持完全脱离 RSSHub 独立运行：基于 Node.js 原生 `node:crypto` 与 `node:http`（零第三方依赖），定时从 CookieCloud 拉取解密并按 `libs/cookies/*.js` 规则解析，对外提供带 Token 鉴权的 HTTP API。
+
+### 快速启动
+
+1. 复制环境变量模板并填写配置：
+   ```bash
+   cp .env.example .env
+   ```
+   至少填写 `COOKIE_CLOUD_UUID`、`COOKIE_CLOUD_PASSWORD` 与 `SYNC_API_TOKEN`。
+2. 启动服务（默认同时拉起官方 `easychen/cookiecloud:latest` 与独立同步服务 `cookiecloud-sync`）：
+   ```bash
+   docker compose up -d --build
+   ```
+3. 在浏览器 CookieCloud 插件中配置服务器地址 `http://<你的服务器>:8088` 以及对应的 UUID 和密码，手动同步一次。
+
+### HTTP API 接口
+
+除 `/health` 外，其余接口需携带 `Authorization: Bearer <SYNC_API_TOKEN>` 或 `X-API-Token: <SYNC_API_TOKEN>`：
+
+| 方法与路径 | 说明 |
+| --- | --- |
+| `GET /health` | 健康检查（免鉴权，仅返回状态、同步时间与已解析键数量） |
+| `GET /cookies` | 返回全部已解析键值 JSON（支持 `?refresh=1` 先拉取再返回） |
+| `GET /cookies/:key` | 返回单个键值 JSON；附加 `?format=text` 返回纯文本；支持 `?refresh=1` |
+| `POST /sync` | 立即触发一次 CookieCloud 同步与解析 |
+
+示例：
+
+```bash
+curl -H "Authorization: Bearer $SYNC_API_TOKEN" \
+  "http://127.0.0.1:8089/cookies/ANYROUTER_REFRESH_TOKEN?format=text"
+```
+
+## 食用方法（RSSHub 同容器模式）
 
 1. 自行部署 [easychen/CookieCloud](https://github.com/easychen/CookieCloud)
 2. 将本仓库根目录映射为 RSSHub 镜像中的 `/app/cookiecloud`。
