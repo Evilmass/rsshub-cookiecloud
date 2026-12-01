@@ -55,11 +55,17 @@ services:
     restart: always
 ```
 
-## AnyRouter session 同步
+## AnyRouter 认证 Cookie 同步
 
-`libs/cookies/anyrouter.js` 将 `anyrouter.top` 域名的 `session` cookie 映射为进程环境变量 `ANYROUTER_SESSION`，由现有 CookieCloud 定时任务自动更新。
+`libs/cookies/anyrouter.js` 会将 `anyrouter.top` 域名的非过期认证 cookie 映射为以下进程环境变量（由现有 CookieCloud 定时任务自动更新，排除短时 WAF cookie）：
 
-配合 `anyrouter-check-in` 使用时，在签到仓库配置同一组 `COOKIE_CLOUD_HOST`、`COOKIE_CLOUD_UUID`、`COOKIE_CLOUD_PASSWORD` 和账号的 `api_user`。签到脚本直接从 CookieCloud 拉取并解密 session，注入其 `ANYROUTER_ACCOUNTS` 账号配置。
+- `ANYROUTER_SESSION`：`path` 为 `/` 的旧版 `session` cookie（向后兼容）
+- `ANYROUTER_REFRESH_TOKEN`：`path` 为 `/api/user/auth` 的新版 New-API `new_api_refresh` cookie
+- `ANYROUTER_COOKIES`：`session`、`new_api_refresh`、`new_api_has_session` 组合 cookie 字符串
+
+说明：`anyrouter.top` 新版鉴权会在接口请求中使用短期 Bearer JWT（`Authorization: Bearer ...`），由浏览器通过 `POST /api/user/auth/refresh` 配合 `new_api_refresh` 轮换获取。本仓库仅同步 CookieCloud 中的原始 cookie，不主动调用刷新接口，以免轮换导致浏览器侧登录态失效。
+
+配合 `anyrouter-check-in` 使用时，在签到仓库配置同一组 `COOKIE_CLOUD_HOST`、`COOKIE_CLOUD_UUID`、`COOKIE_CLOUD_PASSWORD`。签到脚本可直接从 CookieCloud 拉取并解密 `anyrouter.top` 的 `new_api_refresh` / `session` 等 cookie，在需要时自行换取短期访问令牌。
 
 ## 贡献
 
@@ -96,5 +102,6 @@ services:
 
   | 名称     | 类型           | 可选 | 含义                                                                                                     | 示例                                             |
   |--------|--------------|----|--------------------------------------------------------------------------------------------------------|------------------------------------------------|
-  | domain | string       | 否  | Cookie 所属域名关键词，当域名包含关键词时视为匹配成功。                                                                        | `xiaohongshu.com`                              |
+  | domain | string       | 否  | Cookie 所属域名（支持匹配主域及其子域）。                                                                        | `xiaohongshu.com`                              |
   | name   | string/array | 是  | Cookie 名称，当 Cookie 名称完全一致时视为匹配成功；若为 array 则代表需要同时获取多个 name 的 cookie，存在至少一个即视为匹配成功；若留空则代表获取域名下所有 Cookie。 | `_jdb_session`, `["z_c0", "__zse_ck", "d_c0"]` |
+  | path   | string       | 是  | Cookie 路径精确匹配，留空则不限制路径。                                                                           | `/`, `/api/user/auth`                          |

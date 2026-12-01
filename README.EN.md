@@ -59,11 +59,17 @@ services:
     restart: always
 ```
 
-## AnyRouter Session Sync
+## AnyRouter Auth Cookie Sync
 
-`libs/cookies/anyrouter.js` maps the `session` cookie for `anyrouter.top` to the process environment variable `ANYROUTER_SESSION`. The existing CookieCloud sync job updates it automatically.
+`libs/cookies/anyrouter.js` maps non-expired authentication cookies for `anyrouter.top` to the following process environment variables (updated automatically by the existing CookieCloud sync job, excluding short-lived WAF cookies):
 
-For `anyrouter-check-in`, configure the same `COOKIE_CLOUD_HOST`, `COOKIE_CLOUD_UUID`, and `COOKIE_CLOUD_PASSWORD`, plus the account's `api_user`. The check-in script fetches and decrypts CookieCloud data directly and injects the session into `ANYROUTER_ACCOUNTS`.
+- `ANYROUTER_SESSION`: legacy `session` cookie on `path: "/"` (kept for backward compatibility)
+- `ANYROUTER_REFRESH_TOKEN`: New-API `new_api_refresh` cookie on `path: "/api/user/auth"`
+- `ANYROUTER_COOKIES`: combined cookie string containing `session`, `new_api_refresh`, and `new_api_has_session`
+
+Note: Upgraded `anyrouter.top` authenticates API requests with a short-lived Bearer JWT (`Authorization: Bearer ...`) rotated via `POST /api/user/auth/refresh` using `new_api_refresh`. This repository only syncs raw cookies from CookieCloud and does not call the refresh endpoint, avoiding refresh-token rotation that would invalidate the browser session.
+
+For `anyrouter-check-in`, configure the same `COOKIE_CLOUD_HOST`, `COOKIE_CLOUD_UUID`, and `COOKIE_CLOUD_PASSWORD`. The check-in script can fetch and decrypt `anyrouter.top` cookies (`new_api_refresh` / `session`) directly from CookieCloud and exchange for a short-lived access token when needed.
 
 ## Contributing
 
@@ -100,7 +106,8 @@ Example explanation:
 * Each JS file exports an object where the key is the environment variable name required by RSSHub, and the value is an array.
 * Each array item is a matching rule, which is checked sequentially until a match is found. Each item is an object with the following fields:
 
-  | Name   | Type   | Optional | Description                                                                                                               | Example           |
-    |--------|--------|----------|---------------------------------------------------------------------------------------------------------------------------|-------------------|
-  | domain | string | No       | Keyword of the cookie domain. Match succeeds if the domain contains this keyword.                                         | `xiaohongshu.com` |
-  | name   | string | Yes      | Cookie name. Match succeeds if the cookie name exactly matches. Leave empty to get all cookies under the domain.          | `_jdb_session`    |
+  | Name   | Type         | Optional | Description                                                                                                                                                     | Example                                        |
+  |--------|--------------|----------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------|
+  | domain | string       | No       | Cookie domain (matches the exact domain and its subdomains).                                                                                                    | `xiaohongshu.com`                              |
+  | name   | string/array | Yes      | Cookie name. Matches exact name for a string, or collects any matching cookies for an array; leave empty to get all cookies under the domain.                  | `_jdb_session`, `["z_c0", "__zse_ck", "d_c0"]` |
+  | path   | string       | Yes      | Exact cookie path filter; leave empty to match any path.                                                                                                        | `/`, `/api/user/auth`                          |
